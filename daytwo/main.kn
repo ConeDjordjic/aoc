@@ -1,0 +1,57 @@
+#use std.fs
+#use std.io
+
+enum Waypoint: u8 {
+    Red = 'r',
+    Orange = 'o',
+    Yellow = 'y',
+    Green = 'g',
+    Blue = 'b',
+    Violet = 'v',
+}
+
+enum WaypointError {
+    InvalidLetter { letter: u8 }
+}
+
+const RING: [6]Waypoint = { .Red, .Orange, .Yellow, .Green, .Blue, .Violet }
+
+func slot(color: Waypoint) usize {
+    return @cast(usize, @cast(u8, color, #enum))
+}
+
+func farthest_distance(program: []u8) WaypointError!usize {
+    let mut left: [256]u32 = { #zero }
+    for letter in program {
+        if letter == '\n' {
+            continue
+        }
+        let color = @cast(Waypoint, letter, #enum) or return @err(WaypointError.InvalidLetter { letter })
+        left[slot(color)] += 1
+    }
+
+    let mut at: usize = 0
+    let mut total: usize = 0
+    let mut steps: usize = RING.len
+    while steps > 0 {
+        let next = (at + steps) % RING.len
+        let color = slot(RING[next])
+        if left[color] == 0 {
+            steps -= 1
+            continue
+        }
+        left[color] -= 1
+        total += steps
+        at = next
+        steps = RING.len
+    }
+    return @ok(total)
+}
+
+func main(basic: world.Basic) #any!void {
+    let input = try fs.read_file(basic.alloc, "input.txt")
+    defer @move(input).free(basic.alloc)
+
+    let distance = try farthest_distance(input.view())
+    io.println("total distance is: {}", distance)
+}
