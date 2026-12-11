@@ -1,0 +1,81 @@
+#use std.fs
+#use std.io
+#use std.map.UnorderedMap
+#use std.string
+
+struct Entry {
+    key: i32,
+    value: i32,
+}
+
+func more(a: *Entry, b: *Entry) bool {
+    return a.value > b.value
+}
+
+func fewer(a: *Entry, b: *Entry) bool {
+    return a.value < b.value
+}
+
+#generic before: func(*Entry, *Entry) bool
+func keep(best: []mut Entry, used: *mut usize, e: Entry) void {
+    let mut i = used.*
+    while i > 0 && before(&e, &best[i - 1]) {
+        i = i - 1
+    }
+
+    if i >= best.len {
+        return
+    }
+
+    let mut j = if used.* < best.len {
+        used.*
+    } else {
+        best.len - 1
+    }
+
+    while j > i {
+        best[j] = @copy(best[j - 1])
+        j = j - 1
+    }
+
+    best[i] = @move(e)
+    if used.* < best.len {
+        used.* = used.* + 1
+    }
+}
+
+func main(basic: world.Basic) #any!void {
+    let input = try fs.read_file(basic.alloc, "input.txt")
+    defer @move(input).free(basic.alloc)
+
+    let mut nums = UnorderedMap[i32, i32].new()
+    defer @move(nums).free(basic.alloc)
+
+    for line in string.lines(input.view()) {
+        let number = try string.parse_int[i32](line)
+        let count = try mut nums.get_or_put(basic.alloc, number, 0)
+        count.* += 1
+    }
+
+    let mut top: [3]Entry = { #zero }
+    let mut used_top = 0:usize
+    let mut bot: [3]Entry = { #zero }
+    let mut used_bot = 0:usize
+    for e in nums.entries() {
+        let candidate = Entry { key: e.key, value: e.value }
+        keep[more](mut top[..], &mut used_top, @copy(candidate))
+        keep[fewer](mut bot[..], &mut used_bot, @copy(candidate))
+    }
+
+    io.println("Top 3: ")
+    io.print("1. {} found {} times\n", top[0].key, top[0].value)
+    io.print("2. {} found {} times\n", top[1].key, top[1].value)
+    io.print("3. {} found {} times\n", top[2].key, top[2].value)
+    io.println("Final result is a product of these 3 which is: {}", top[0].key * top[1].key * top[2].key)
+
+    io.println("\n\nBottom 3: ")
+    io.print("1. {} found {} times\n", bot[0].key, bot[0].value)
+    io.print("2. {} found {} times\n", bot[1].key, bot[1].value)
+    io.print("3. {} found {} times\n", bot[2].key, bot[2].value)
+    io.println("Final result is a product of these 3 which is: {}", bot[0].key * bot[1].key * bot[2].key)
+}

@@ -1,0 +1,14 @@
+#package {
+    name: "dayone",
+    version: "0.1.0",
+    kernc: "0.1.0",
+}
+
+#use std.build.Project
+
+pub func build(p: *mut Project) void {
+    let exe = p.exe("main.kn", "dayone")
+    p.default(exe)
+    p.name("run", p.run(exe))
+    p.name("test", p.test("main.kn"))
+}
